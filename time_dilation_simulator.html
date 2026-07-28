@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Time Dilation Simulator</title>
+<style>
+:root{
+  --bg:#04040c;
+  --panel:rgba(17,17,38,.72);
+  --panel2:rgba(24,20,52,.6);
+  --line:rgba(150,110,245,.18);
+  --line2:rgba(150,110,245,.34);
+  --violet:#b45cf0;
+  --violet2:#7a3ad0;
+  --cyan:#45cdf5;
+  --amber:#f0b45c;
+  --text:#e9e9fa;
+  --dim:#8b8bb0;
+  --dim2:#5f5f80;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--text);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+body{
+  min-height:100vh;
+  background:
+    radial-gradient(1100px 620px at 50% 0%,rgba(90,40,170,.30),transparent 62%),
+    radial-gradient(760px 520px at 88% 44%,rgba(30,110,190,.20),transparent 60%),
+    var(--bg);
+  padding:14px;
+}
+.tnum{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+button,select,input{font-family:inherit;color:inherit}
+button{cursor:pointer;background:none;border:none}
+::selection{background:rgba(180,92,240,.4)}
+
+/* ---------- shell ---------- */
+.app{max-width:1560px;margin:0 auto}
+header{display:grid;grid-template-columns:280px 1fr auto;align-items:center;gap:16px;margin-bottom:14px}
+.mode{
+  background:var(--panel);border:1px solid var(--line);border-radius:14px;
+  padding:10px 14px;display:flex;align-items:center;gap:11px
+}
+.mode .orb{
+  width:30px;height:30px;border-radius:50%;flex:none;
+  background:radial-gradient(circle at 34% 32%,#e5a6ff,#8a34d8 52%,#2a0f52);
+  box-shadow:0 0 16px rgba(180,92,240,.55)
+}
+.mode .lab{font-size:9px;letter-spacing:.16em;color:var(--dim2)}
+.mode .val{font-size:13px;font-weight:600;color:#d8c4f8}
+.brand{text-align:center}
+.brand h1{
+  font-size:clamp(19px,2.9vw,36px);font-weight:800;letter-spacing:.055em;
+  background:linear-gradient(94deg,#7f6bff,#c96cf5 42%,#5fd8f8);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 0 22px rgba(170,90,240,.42))
+}
+.brand p{font-size:12px;color:var(--dim);margin-top:3px}
+.hbtns{display:flex;gap:9px}
+.hbtn{
+  background:var(--panel);border:1px solid var(--line);border-radius:999px;
+  padding:9px 16px;font-size:12.5px;color:#cfcfe8;transition:.18s
+}
+.hbtn:hover{border-color:var(--line2);background:rgba(120,70,220,.2)}
+
+.grid{display:grid;grid-template-columns:280px minmax(0,1fr) 302px;gap:12px;align-items:start}
+.col{display:flex;flex-direction:column;gap:12px;min-width:0}
+.p{
+  background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;
+  backdrop-filter:blur(9px);min-width:0
+}
+.ph{display:flex;align-items:center;gap:8px;margin-bottom:11px}
+.ph .n{
+  width:19px;height:19px;border-radius:6px;flex:none;display:grid;place-items:center;
+  font-size:10.5px;font-weight:700;background:rgba(180,92,240,.2);
+  border:1px solid var(--line2);color:#d9b6ff
+}
+.ph h2{font-size:10px;font-weight:700;letter-spacing:.15em;color:var(--dim)}
+
+/* ---------- speed ---------- */
+.bigspd{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap}
+.bigspd .v{font-size:clamp(26px,3.4vw,40px);font-weight:800;letter-spacing:-.02em;line-height:1}
+.bigspd .c{font-size:19px;font-weight:700;color:var(--violet)}
+.sub{font-size:11.5px;color:var(--dim);margin-top:5px;font-family:var(--mono)}
+input[type=range]{
+  -webkit-appearance:none;appearance:none;width:100%;height:5px;border-radius:99px;
+  margin:15px 0 7px;background:linear-gradient(90deg,var(--cyan),var(--violet));outline:none
+}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;width:19px;height:19px;border-radius:50%;
+  background:#f0d9ff;border:2px solid var(--violet);cursor:grab;
+  box-shadow:0 0 13px rgba(180,92,240,.85)
+}
+input[type=range]::-moz-range-thumb{
+  width:17px;height:17px;border-radius:50%;background:#f0d9ff;border:2px solid var(--violet);
+  cursor:grab;box-shadow:0 0 13px rgba(180,92,240,.85)
+}
+input[type=range]:focus-visible::-webkit-slider-thumb{outline:2px solid var(--cyan);outline-offset:2px}
+.ends{display:flex;justify-content:space-between;font-size:10px;color:var(--dim2)}
+
+/* ---------- journey time ---------- */
+.trow{display:flex;gap:8px}
+.tin{
+  flex:1;min-width:0;background:rgba(8,8,24,.75);border:1px solid var(--line);
+  border-radius:10px;padding:10px 11px;font-size:19px;font-weight:700
+}
+.tin:focus{outline:none;border-color:var(--violet)}
+.tsel{
+  background:rgba(8,8,24,.75);border:1px solid var(--line);border-radius:10px;
+  padding:0 9px;font-size:13px;cursor:pointer
+}
+
+/* ---------- presets ---------- */
+.plist{display:flex;flex-direction:column;gap:6px;max-height:335px;overflow-y:auto;padding-right:3px}
+.plist::-webkit-scrollbar{width:4px}
+.plist::-webkit-scrollbar-thumb{background:var(--line2);border-radius:9px}
+.pit{
+  display:flex;align-items:center;gap:9px;width:100%;text-align:left;
+  background:var(--panel2);border:1px solid transparent;border-radius:10px;
+  padding:9px 10px;transition:.16s
+}
+.pit:hover{border-color:var(--line2);transform:translateX(2px)}
+.pit.on{border-color:var(--violet);background:rgba(180,92,240,.16);box-shadow:0 0 17px rgba(180,92,240,.28)}
+.pit .ic{font-size:15px;flex:none}
+.pit .nm{flex:1;font-size:12px;min-width:0}
+.pit .vl{font-size:10px;color:var(--dim);font-family:var(--mono);flex:none}
+
+/* ---------- timeline ---------- */
+.tl{display:flex;align-items:flex-start;justify-content:space-between;gap:2px}
+.st{display:flex;flex-direction:column;align-items:center;gap:6px;flex:none;width:19%}
+.st .dot{
+  width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-size:19px;
+  border:2px solid rgba(120,90,200,.32);background:rgba(12,10,32,.85);transition:.3s
+}
+.st.on .dot{border-color:var(--violet);box-shadow:0 0 22px rgba(180,92,240,.72);transform:scale(1.1)}
+.st .t{font-size:10.5px;font-weight:700;text-align:center;line-height:1.2}
+.st .d{font-size:9px;color:var(--dim2);text-align:center;line-height:1.2}
+.st.on .t{color:var(--violet)}
+.bar{flex:1;height:2px;background:rgba(120,90,200,.24);margin-top:23px;border-radius:9px;min-width:4px}
+.bar.on{background:var(--violet);box-shadow:0 0 9px var(--violet)}
+
+/* ---------- light clock (signature) ---------- */
+.p-clock{
+  border-color:rgba(150,110,245,.34);
+  background:linear-gradient(180deg,rgba(24,14,54,.8),rgba(9,9,26,.86))
+}
+.ctop{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:9px;flex-wrap:wrap}
+.ctop .why{font-size:10px;letter-spacing:.15em;color:var(--dim);font-weight:700}
+.ctop .why b{color:var(--violet);letter-spacing:0;font-weight:700}
+.exg{
+  display:flex;align-items:center;gap:6px;font-size:10.5px;color:var(--dim);
+  border:1px solid var(--line);border-radius:999px;padding:5px 10px;transition:.16s
+}
+.exg:hover{border-color:var(--line2)}
+.exg.on{border-color:var(--amber);color:var(--amber);background:rgba(240,180,92,.1)}
+#clockCv{width:100%;display:block;border-radius:11px;background:rgba(2,2,10,.55)}
+.cfoot{display:flex;justify-content:space-between;gap:10px;margin-top:9px;font-size:11px;flex-wrap:wrap}
+.cfoot .stretch{color:var(--dim)}
+.cfoot .stretch b{color:var(--cyan);font-family:var(--mono);font-weight:700}
+.warn{color:var(--amber);font-size:10.5px;display:none}
+.warn.show{display:block}
+
+/* ---------- cards ---------- */
+.cards{display:grid;grid-template-columns:1fr auto 1fr;gap:11px;align-items:center}
+.card{
+  border-radius:15px;padding:15px 12px;text-align:center;border:1px solid;
+  background:rgba(10,8,28,.72);min-width:0
+}
+.card.you{border-color:rgba(180,92,240,.42);box-shadow:0 0 30px rgba(180,92,240,.16) inset}
+.card.twin{border-color:rgba(69,205,245,.42);box-shadow:0 0 30px rgba(69,205,245,.16) inset}
+.card h3{font-size:14px;font-weight:800;letter-spacing:.04em}
+.card .who{font-size:10.5px;color:var(--dim);margin-bottom:9px}
+.card .big{font-size:clamp(26px,4vw,42px);font-weight:800;line-height:1.05;letter-spacing:-.02em}
+.card.you .big{color:var(--violet);text-shadow:0 0 26px rgba(180,92,240,.5)}
+.card.twin .big{color:var(--cyan);text-shadow:0 0 26px rgba(69,205,245,.5)}
+.card .unit{font-size:10px;letter-spacing:.14em;font-weight:700;margin-top:3px}
+.card.you .unit{color:rgba(180,92,240,.85)}
+.card.twin .unit{color:rgba(69,205,245,.85)}
+.card .plus{font-size:11.5px;font-family:var(--mono);color:var(--amber);margin-top:8px;min-height:15px}
+.vs{font-size:26px;font-weight:800;color:#fff;opacity:.75;text-shadow:0 0 18px rgba(180,92,240,.75)}
+
+.diff{
+  border:1px solid rgba(69,205,245,.3);border-radius:15px;padding:14px;text-align:center;
+  background:linear-gradient(180deg,rgba(12,26,50,.6),rgba(8,8,26,.6))
+}
+.diff .lab{font-size:10px;letter-spacing:.16em;color:var(--dim);font-weight:700}
+.diff .big{
+  font-size:clamp(28px,4.6vw,48px);font-weight:800;color:var(--cyan);line-height:1.1;
+  text-shadow:0 0 30px rgba(69,205,245,.45);margin:3px 0
+}
+.diff .big span{font-size:.44em;letter-spacing:.05em;color:#9fe4fa;margin-left:6px}
+.say{font-size:13.5px;line-height:1.6;color:#c8c8e4;margin-top:7px}
+.say b{color:var(--violet);font-weight:700}
+.flip{
+  font-size:12px;line-height:1.55;color:var(--amber);margin-top:9px;
+  border-top:1px solid rgba(240,180,92,.18);padding-top:9px
+}
+.launch{
+  width:100%;margin-top:11px;border-radius:11px;padding:12px;font-size:13px;font-weight:700;
+  letter-spacing:.06em;border:1px solid var(--violet);color:#f2e2ff;
+  background:linear-gradient(94deg,rgba(122,58,208,.5),rgba(180,92,240,.34));transition:.18s
+}
+.launch:hover{background:linear-gradient(94deg,rgba(122,58,208,.8),rgba(180,92,240,.6));box-shadow:0 0 26px rgba(180,92,240,.4)}
+
+/* ---------- right column ---------- */
+.gauge{display:block;margin:0 auto;max-width:100%}
+.gwrap{text-align:center}
+.gwrap .rd{
+  font-size:24px;font-weight:800;margin-top:-42px;position:relative
+}
+.gwrap .rd i{font-style:normal;font-size:15px;color:var(--violet)}
+.gwrap .kms{
+  font-size:11px;color:var(--dim);font-family:var(--mono);margin-top:9px;
+  background:rgba(8,8,24,.65);border:1px solid var(--line);border-radius:9px;padding:5px
+}
+.gam{display:flex;align-items:center;gap:11px}
+.gam .hg{font-size:24px;flex:none}
+.gam .val{font-size:clamp(20px,2.4vw,29px);font-weight:800;color:var(--violet);line-height:1.05;word-break:break-all}
+.gam .note{font-size:10.5px;color:var(--dim);line-height:1.4;margin-top:4px}
+.gam .note b{color:#c9a4f4;font-family:var(--mono)}
+
+.formula{
+  display:flex;align-items:center;justify-content:center;gap:9px;
+  padding:13px 4px;font-size:19px;font-family:Georgia,"Times New Roman",serif;font-style:italic
+}
+.formula sub{font-size:.5em;font-style:normal;letter-spacing:.03em}
+.frac{display:inline-flex;flex-direction:column;align-items:center}
+.frac .num{padding:0 12px 4px}
+.frac .den{border-top:1.5px solid var(--text);padding:4px 6px 0;display:flex;align-items:stretch}
+.rad{font-size:1.15em;line-height:1}
+.radband{border-top:1.5px solid var(--text);padding:2px 5px 0;margin-left:-1px}
+.key{display:flex;flex-direction:column;gap:5px;font-size:10.5px;color:var(--dim);margin-top:5px}
+.key div{display:flex;gap:8px}
+.key i{font-style:italic;font-family:Georgia,serif;color:var(--text);width:44px;flex:none}
+.key i sub{font-size:.62em}
+
+.fact{
+  border-color:rgba(240,180,92,.26);
+  background:linear-gradient(180deg,rgba(46,32,10,.42),rgba(10,8,22,.6))
+}
+.fact .ft{display:flex;align-items:center;gap:7px;font-size:10px;letter-spacing:.15em;color:var(--amber);font-weight:700;margin-bottom:7px}
+.fact p{font-size:11.5px;line-height:1.65;color:#e2d4bc}
+.fact p b{color:var(--amber);font-family:var(--mono)}
+
+/* ---------- footer ---------- */
+footer{margin-top:12px;display:flex;flex-direction:column;gap:12px}
+.qp{display:flex;gap:9px;overflow-x:auto;padding:4px 2px 8px;scrollbar-width:thin}
+.qp::-webkit-scrollbar{height:4px}
+.qp::-webkit-scrollbar-thumb{background:var(--line2);border-radius:9px}
+.qb{
+  flex:none;width:88px;display:flex;flex-direction:column;align-items:center;gap:5px;
+  padding:9px 4px;border-radius:12px;border:1px solid transparent;transition:.16s
+}
+.qb:hover{border-color:var(--line2);background:rgba(120,70,220,.14)}
+.qb.on{border-color:var(--violet);background:rgba(180,92,240,.16)}
+.qb .ic{
+  width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-size:18px;
+  border:1px solid var(--line2);background:rgba(12,10,32,.8);transition:.2s
+}
+.qb.on .ic{box-shadow:0 0 20px rgba(180,92,240,.6);border-color:var(--violet)}
+.qb .nm{font-size:10px;text-align:center;line-height:1.2}
+.qb .vl{font-size:8.5px;color:var(--dim2);font-family:var(--mono)}
+.quote{
+  border:1px solid var(--line);border-radius:14px;background:var(--panel);
+  padding:13px 17px;font-size:12.5px;color:var(--dim);font-style:italic;text-align:center
+}
+.quote b{color:#b9b9d8;font-style:normal}
+
+/* ---------- modal ---------- */
+.mask{
+  position:fixed;inset:0;background:rgba(2,2,10,.86);backdrop-filter:blur(7px);
+  display:none;place-items:center;padding:18px;z-index:50
+}
+.mask.on{display:grid}
+.modal{
+  max-width:560px;max-height:86vh;overflow-y:auto;background:#0b0a1e;
+  border:1px solid var(--line2);border-radius:18px;padding:24px
+}
+.modal h3{font-size:17px;margin-bottom:13px;color:var(--violet)}
+.modal h4{font-size:12px;letter-spacing:.1em;color:var(--cyan);margin:16px 0 6px}
+.modal p{font-size:13px;line-height:1.7;color:#c4c4de}
+.modal .x{float:right;font-size:19px;color:var(--dim);margin:-6px -4px 0 0}
+
+/* ---------- responsive ---------- */
+@media (max-width:1180px){
+  header{grid-template-columns:1fr;gap:10px}
+  .mode,.hbtns{justify-content:center}
+  .grid{grid-template-columns:238px minmax(0,1fr) 262px}
+}
+@media (max-width:980px){
+  body{padding:9px}
+  .grid{display:flex;flex-direction:column;gap:10px}
+  .col{display:contents}
+  .p-clock{order:1}
+  .p-speed{order:2}
+  .p-cards{order:3}
+  .p-diff{order:4}
+  .p-qp{order:5}
+  .p-time{order:6}
+  .p-gam{order:7}
+  .p-tl{order:8}
+  .p-gauge{order:9}
+  .p-form{order:10}
+  .p-fact{order:11}
+  .p-list{display:none}
+  footer{margin-top:0}
+  .qp{margin:0}
+  .st .dot{width:34px;height:34px;font-size:14px}
+  .st .d{display:none}
+  .bar{margin-top:17px}
+  .cards{grid-template-columns:1fr auto 1fr;gap:7px}
+  .card{padding:11px 7px}
+  .vs{font-size:16px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{transition:none!important}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+<header>
+  <div class="mode">
+    <div class="orb"></div>
+    <div>
+      <div class="lab">SIMULATION MODE</div>
+      <div class="val">Twin Paradox Explorer</div>
+    </div>
+  </div>
+  <div class="brand">
+    <h1>TIME DILATION SIMULATOR</h1>
+    <p>Explore how speed changes the flow of time</p>
+  </div>
+  <div class="hbtns">
+    <button class="hbtn" id="howBtn">How it works</button>
+    <button class="hbtn" id="resetBtn">Reset</button>
+  </div>
+</header>
+
+<div class="grid">
+
+  <!-- LEFT -->
+  <div class="col">
+
+    <div class="p p-speed">
+      <div class="ph"><div class="n">1</div><h2>SPEED</h2></div>
+      <div class="bigspd"><span class="v tnum" id="spdV">99.50</span><span class="c">% c</span></div>
+      <div class="sub" id="spdKms">298,293 km/s</div>
+      <input type="range" id="spdSl" min="-18" max="2.5" step="0.0005" value="0.9548">
+      <div class="ends"><span>slow walk</span><span>99.9999% c</span></div>
+    </div>
+
+    <div class="p p-time">
+      <div class="ph"><div class="n">2</div><h2>YOUR JOURNEY TIME</h2></div>
+      <div class="trow">
+        <input class="tin tnum" id="tauIn" type="number" min="0" step="any" value="10">
+        <select class="tsel" id="tauU">
+          <option value="1">Seconds</option>
+          <option value="3600">Hours</option>
+          <option value="86400">Days</option>
+          <option value="31557600" selected>Years</option>
+        </select>
+      </div>
+      <input type="range" id="tauSl" min="0" max="9.5" step="0.001" value="8.499">
+      <div class="ends"><span>1 second</span><span>100 years</span></div>
+      <div class="sub" style="margin-top:8px">This is time on your own watch, aboard the ship.</div>
+    </div>
+
+    <div class="p p-list">
+      <div class="ph"><div class="n">3</div><h2>PRESET SCENARIOS</h2></div>
+      <div class="plist" id="plist"></div>
+    </div>
+
+  </div>
+
+  <!-- CENTRE -->
+  <div class="col">
+
+    <div class="p p-tl">
+      <div class="tl" id="tl"></div>
+    </div>
+
+    <div class="p p-clock">
+      <div class="ctop">
+        <div class="why">WHY IT HAPPENS &nbsp;<b>The light clock</b></div>
+        <button class="exg" id="exgBtn"><span>👁</span> Exaggerate the view</button>
+      </div>
+      <canvas id="clockCv"></canvas>
+      <div class="cfoot">
+        <div class="stretch">Photon path on the ship is <b id="stretchV">10.01×</b> longer, at the same light speed. So it ticks that much slower.</div>
+      </div>
+      <div class="warn" id="exgWarn"></div>
+    </div>
+
+    <div class="p p-cards">
+      <div class="cards">
+        <div class="card you">
+          <h3>YOU</h3><div class="who">On the spaceship</div>
+          <div class="big tnum" id="youV">10.00</div>
+          <div class="unit" id="youU">YEARS ELAPSED</div>
+          <div class="plus"></div>
+        </div>
+        <div class="vs">VS</div>
+        <div class="card twin">
+          <h3>YOUR TWIN</h3><div class="who">On Earth</div>
+          <div class="big tnum" id="twinV">100.13</div>
+          <div class="unit" id="twinU">YEARS ELAPSED</div>
+          <div class="plus tnum" id="twinPlus"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="p p-diff">
+      <div class="diff">
+        <div class="lab">THE DIFFERENCE</div>
+        <div class="big tnum" id="diffV">90.13 <span id="diffU">YEARS</span></div>
+        <div class="say" id="say"></div>
+        <div class="flip" id="flip"></div>
+      </div>
+      <button class="launch" id="launchBtn">▶ &nbsp;LAUNCH THE JOURNEY</button>
+    </div>
+
+  </div>
+
+  <!-- RIGHT -->
+  <div class="col">
+
+    <div class="p p-gauge">
+      <div class="ph"><h2>SPEEDOMETER</h2></div>
+      <div class="gwrap">
+        <svg class="gauge" id="gauge" viewBox="0 0 220 132" width="220" height="132" aria-hidden="true"></svg>
+        <div class="rd tnum"><span id="gV">99.50</span><i> % c</i></div>
+        <div class="kms tnum" id="gKms">298,293 km/s</div>
+      </div>
+    </div>
+
+    <div class="p p-gam">
+      <div class="ph"><h2>LORENTZ FACTOR (γ)</h2></div>
+      <div class="gam">
+        <div class="hg">⏳</div>
+        <div style="min-width:0">
+          <div class="val tnum" id="gamV">10.0125</div>
+          <div class="note" id="gamN">The higher this number, the slower your time flows.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="p p-form">
+      <div class="ph"><h2>TIME DILATION FORMULA</h2></div>
+      <div class="formula">
+        <span>t<sub>earth</sub></span><span>=</span>
+        <span class="frac">
+          <span class="num">t<sub>ship</sub></span>
+          <span class="den"><span class="rad">√</span><span class="radband">1 − v²/c²</span></span>
+        </span>
+      </div>
+      <div class="key">
+        <div><i>t<sub>ship</sub></i><span>time on your own watch, aboard the ship</span></div>
+        <div><i>t<sub>earth</sub></i><span>time your twin measures on Earth</span></div>
+        <div><i>v</i><span>your speed</span></div>
+        <div><i>c</i><span>speed of light, 299,792 km/s</span></div>
+      </div>
+    </div>
+
+    <div class="p fact p-fact">
+      <div class="ft"><span>💡</span>FUN FACT</div>
+      <p id="fact"></p>
+    </div>
+
+  </div>
+</div>
+
+<footer>
+  <div class="p p-qp" style="padding:10px 8px">
+    <div class="ph" style="padding-left:6px"><h2>QUICK PRESETS</h2></div>
+    <div class="qp" id="qp"></div>
+  </div>
+  <div class="quote">“The distinction between past, present and future is only a stubbornly persistent illusion.” &nbsp;<b>Albert Einstein</b></div>
+</footer>
+</div>
+
+<div class="mask" id="mask">
+  <div class="modal">
+    <button class="x" id="closeBtn">✕</button>
+    <h3>How it works</h3>
+    <h4>THE LIGHT CLOCK</h4>
+    <p>Take a clock made of two mirrors with a single photon bouncing between them. One bounce is one tick. Now watch that clock fly past you. The photon still has to bounce up and down, but the mirrors are also moving sideways, so from where you stand the photon travels a longer diagonal path.</p>
+    <p style="margin-top:9px">Here is the part that breaks everything: light does not speed up to cover that longer path. Its speed is the same for every observer, always. A longer path at the same speed means more time per tick. The moving clock ticks slower. Not because it is faulty. Because time itself runs slower for it.</p>
+    <h4>NOTHING IS SPECIAL ABOUT MIRRORS</h4>
+    <p>Any clock aboard that ship must agree with the light clock, or you could spot your own motion by comparing them. So heartbeats, atoms and ageing all slow by the same factor. That factor is γ.</p>
+    <h4>WHY YOUR TWIN IS THE OLDER ONE</h4>
+    <p>Both twins see the other's clock running slow while they coast. The tie is broken by the turn around. You fire your engines and change direction, your twin never does. That asymmetry is real, and it is why you come home younger.</p>
+    <h4>ABOUT EXAGGERATE THE VIEW</h4>
+    <p>At everyday speeds the diagonal is far too shallow to see, so the drawing looks honest and boring. Turn on Exaggerate and the picture is redrawn at a speed you can actually watch. The numbers everywhere else stay true to your real speed.</p>
+  </div>
+</div>
+
+<script>
+"use strict";
+const C = 299792458, YEAR = 31557600;
+const $ = id => document.getElementById(id);
+
+/* ===== stable relativity core ==========================================
+   State is g1 = gamma minus 1. Everything derives from it without
+   catastrophic cancellation, so walking speed and 0.995c both survive. */
+const betaOf = g1 => Math.sqrt(g1*(g1+2))/(1+g1);
+const g1Of   = b  => { const s=Math.sqrt(1-b*b); return b*b/(s*(1+s)); };
+const G1MIN = 1e-18, G1MAX = 10**2.5;
+
+let g1 = g1Of(0.995);
+let tau = 10*YEAR;
+let exg = false;
+
+/* ===== formatting ===================================================== */
+const SUP={'0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹','-':'⁻'};
+const sup = s => String(s).split('').map(c=>SUP[c]||c).join('');
+function sci(x){
+  if(x===0) return '0';
+  const e = Math.floor(Math.log10(Math.abs(x)));
+  return (x/10**e).toFixed(2)+' × 10'+sup(e);
+}
+function sig(x){
+  if(x>=100) return x.toFixed(1);
+  if(x>=1) return x.toFixed(2);
+  return x.toPrecision(3);
+}
+function big(y){
+  if(y>=1e15) return sci(y);
+  if(y>=1e12) return (y/1e12).toPrecision(3)+' trillion';
+  if(y>=1e9)  return (y/1e9).toPrecision(3)+' billion';
+  if(y>=1e6)  return (y/1e6).toPrecision(3)+' million';
+  if(y>=1e3)  return Math.round(y).toLocaleString('en-US');
+  return sig(y);
+}
+const UNITS=[
+  {n:'days',s:86400},{n:'hours',s:3600},{n:'minutes',s:60},{n:'seconds',s:1},
+  {n:'milliseconds',s:1e-3},{n:'microseconds',s:1e-6},{n:'nanoseconds',s:1e-9},
+  {n:'picoseconds',s:1e-12},{n:'femtoseconds',s:1e-15},{n:'attoseconds',s:1e-18},
+  {n:'zeptoseconds',s:1e-21},{n:'yoctoseconds',s:1e-24}
+];
+/* pick the unit that makes the number readable. never a row of zeros. */
+function span(sec){
+  if(!isFinite(sec)) return {v:'∞',u:''};
+  if(sec<=0) return {v:'0',u:'seconds'};
+  if(sec>=YEAR) return {v:big(sec/YEAR),u:'years'};
+  for(const U of UNITS) if(sec>=U.s) return {v:sig(sec/U.s),u:U.n};
+  const L=UNITS[UNITS.length-1];
+  return {v:sci(sec/L.s),u:L.n};
+}
+function pctStr(b){
+  const p=b*100;
+  if(p>=10) return p.toFixed(4).replace(/0+$/,'').replace(/\.$/,'');
+  if(p>=0.001) return p.toPrecision(3);
+  return sci(p);
+}
+function speedStr(b){
+  const v=b*C;
+  if(v>=1000) return Math.round(v/1000).toLocaleString('en-US')+' km/s';
+  return v.toPrecision(3)+' m/s';
+}
+
+/* ===== presets ======================================================== */
+const P=[
+  {n:'Walking',            v:1.4,     i:'🚶'},
+  {n:'Car (120 km/h)',     v:33.33,   i:'🚗'},
+  {n:'Bullet Train',       v:88.9,    i:'🚄'},
+  {n:'Airplane (900 km/h)',v:250,     i:'✈️'},
+  {n:'GPS Satellite',      v:3874,    i:'📡'},
+  {n:'ISS Orbit',          v:7660,    i:'🛰️'},
+  {n:'Apollo 10',          v:11080,   i:'🌙'},
+  {n:'Parker Solar Probe', v:192000,  i:'☀️'},
+  {n:'Rocket (0.5c)',      b:0.5,     i:'🚀'},
+  {n:'Near Light (0.9c)',  b:0.9,     i:'⚡'},
+  {n:'Extreme (0.99c)',    b:0.99,    i:'💫'},
+  {n:'Insane (0.995c)',    b:0.995,   i:'🌀'},
+  {n:'Cosmic Muon',        b:0.9994,  i:'🔬'}
+];
+P.forEach(p=>{ p.beta = p.b!==undefined ? p.b : p.v/C; p.g1 = g1Of(p.beta); });
+
+const STEPS=[
+  ['🚀','Departure','You leave Earth'],
+  ['🛸','Journey','You travel'],
+  ['🔄','Turn Around','You turn back'],
+  ['🌍','Return','You come back'],
+  ['👥','Reunion','You meet again']
+];
+
+/* ===== build lists ==================================================== */
+$('plist').innerHTML = P.map((p,k)=>
+  `<button class="pit" data-k="${k}"><span class="ic">${p.i}</span>
+   <span class="nm">${p.n}</span><span class="vl">${pctStr(p.beta)}% c</span></button>`).join('');
+$('qp').innerHTML = P.map((p,k)=>
+  `<button class="qb" data-k="${k}"><span class="ic">${p.i}</span>
+   <span class="nm">${p.n.replace(/ \(.*\)/,'')}</span><span class="vl">${pctStr(p.beta)}%</span></button>`).join('');
+$('tl').innerHTML = STEPS.map((s,k)=>
+  `<div class="st" data-s="${k}"><div class="dot">${s[0]}</div>
+   <div class="t">${s[1]}</div><div class="d">${s[2]}</div></div>`
+  + (k<4?'<div class="bar" data-b="'+k+'"></div>':'')).join('');
+
+document.querySelectorAll('[data-k]').forEach(el=>el.addEventListener('click',()=>{
+  g1 = P[+el.dataset.k].g1; stop(); syncSliders(); render();
+}));
+
+/* ===== gauge ========================================================== */
+function gauge(p){
+  const cx=110, cy=110, R=88, A0=-Math.PI, A1=0;
+  let s=`<defs><linearGradient id="gg" x1="0" x2="1"><stop offset="0" stop-color="#45cdf5"/>
+    <stop offset=".6" stop-color="#b45cf0"/><stop offset="1" stop-color="#ff5c8a"/></linearGradient></defs>`;
+  s+=`<path d="M ${cx-R} ${cy} A ${R} ${R} 0 0 1 ${cx+R} ${cy}" fill="none"
+       stroke="rgba(120,90,200,.16)" stroke-width="13" stroke-linecap="round"/>`;
+  for(let i=0;i<=40;i++){
+    const a=A0+(A1-A0)*i/40, r1=R-9, r2=R+(i%5===0?6:2);
+    s+=`<line x1="${cx+Math.cos(a)*r1}" y1="${cy+Math.sin(a)*r1}"
+         x2="${cx+Math.cos(a)*r2}" y2="${cy+Math.sin(a)*r2}"
+         stroke="url(#gg)" stroke-width="${i%5===0?2:1}" opacity="${i/40*.75+.25}"/>`;
+  }
+  const a=A0+(A1-A0)*p;
+  s+=`<path d="M ${cx-R} ${cy} A ${R} ${R} 0 0 1 ${cx+Math.cos(a)*R} ${cy+Math.sin(a)*R}"
+       fill="none" stroke="url(#gg)" stroke-width="4" stroke-linecap="round" opacity=".9"/>`;
+  s+=`<line x1="${cx}" y1="${cy}" x2="${cx+Math.cos(a)*(R-14)}" y2="${cy+Math.sin(a)*(R-14)}"
+       stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>`;
+  s+=`<circle cx="${cx}" cy="${cy}" r="6" fill="#b45cf0"/><circle cx="${cx}" cy="${cy}" r="2.5" fill="#fff"/>`;
+  $('gauge').innerHTML=s;
+}
+
+/* ===== light clock ==================================================== */
+const cv=$('clockCv'), cx2=cv.getContext('2d');
+let W=600, H=340, dpr=1;
+function fit(){
+  const r=cv.getBoundingClientRect();
+  dpr=Math.min(window.devicePixelRatio||1,2);
+  W=Math.max(260,r.width); H=W<520?280:340;
+  cv.style.height=H+'px'; cv.width=W*dpr; cv.height=H*dpr;
+  cx2.setTransform(dpr,0,0,dpr,0,0);
+}
+new ResizeObserver(fit).observe(cv);
+
+const STARS=Array.from({length:70},()=>({x:Math.random(),y:Math.random(),r:Math.random()*1.1+.2}));
+let pA=0,pB=0,tickA=0,tickB=0,last=performance.now();
+
+function geom(){
+  const gd = exg ? Math.max(1+g1, 1.28) : 1+g1;          // gamma used for drawing
+  const bd = betaOf(gd-1);
+  const bandH = (H-58)/2;
+  const Lmax = Math.min(bandH-30, 118);
+  const L = Math.max(9, Math.min(Lmax, W/(2*gd*bd)));     // keeps the diagonal on screen
+  return {gd, bd, L, travel:2*L*gd*bd, bandH};
+}
+const tri = p => p<0.5 ? 2*p : 2*(1-p);
+
+function photon(x,y,col){
+  const g=cx2.createRadialGradient(x,y,0,x,y,11);
+  g.addColorStop(0,'#fff'); g.addColorStop(.28,col); g.addColorStop(1,'rgba(0,0,0,0)');
+  cx2.fillStyle=g; cx2.beginPath(); cx2.arc(x,y,11,0,7); cx2.fill();
+  cx2.fillStyle='#fff'; cx2.beginPath(); cx2.arc(x,y,2.4,0,7); cx2.fill();
+}
+function mirrors(x,yb,L,col){
+  cx2.strokeStyle=col; cx2.lineWidth=3.5; cx2.lineCap='round';
+  cx2.shadowColor=col; cx2.shadowBlur=9;
+  [yb,yb-L].forEach(y=>{ cx2.beginPath(); cx2.moveTo(x-19,y); cx2.lineTo(x+19,y); cx2.stroke(); });
+  cx2.shadowBlur=0;
+}
+function label(txt,x,y,col){
+  cx2.font='700 9.5px system-ui,sans-serif'; cx2.fillStyle=col;
+  cx2.letterSpacing='1.4px'; cx2.fillText(txt,x,y); cx2.letterSpacing='0px';
+}
+
+function draw(now){
+  const dt=Math.min((now-last)/1000,.05); last=now;
+  const {gd,L,travel,bandH}=geom();
+
+  // ship bounce lasts longer as gamma grows, but stays watchable
+  const shipT = 1.2 + 5*Math.min(1,Math.log10(gd)/1.5);
+  const earthT = shipT/gd;
+
+  if(!paused){
+    const a0=pA; pA=(pA+dt/earthT)%1; if(pA<a0) tickA++;
+    const b0=pB; pB=(pB+dt/shipT)%1;  if(pB<b0) tickB++;
+  }
+
+  cx2.clearRect(0,0,W,H);
+  // warp field, intensity follows real speed
+  const warp=Math.min(1,Math.log10(1+g1*1e4)/6);
+  STARS.forEach(s=>{
+    const x=s.x*W, y=s.y*H, len=warp*46*s.r;
+    cx2.strokeStyle='rgba(160,190,255,'+(.1+warp*.4)*s.r+')';
+    cx2.lineWidth=s.r; cx2.beginPath(); cx2.moveTo(x,y); cx2.lineTo(x-len,y); cx2.stroke();
+  });
+
+  // ---- band 1: Earth clock, at rest
+  const yb1=14+bandH-6;
+  label('EARTH CLOCK · AT REST',13,20,'rgba(69,205,245,.75)');
+  cx2.strokeStyle='rgba(69,205,245,.2)'; cx2.lineWidth=1; cx2.setLineDash([3,4]);
+  cx2.beginPath(); cx2.moveTo(W/2,yb1); cx2.lineTo(W/2,yb1-L); cx2.stroke(); cx2.setLineDash([]);
+  mirrors(W/2,yb1,L,'#45cdf5');
+  photon(W/2, yb1-L*tri(pA), '#45cdf5');
+  cx2.font='700 12px ui-monospace,monospace'; cx2.fillStyle='#45cdf5';
+  cx2.fillText(tickA+' ticks', W-84, 20);
+
+  cx2.strokeStyle='rgba(150,110,245,.14)'; cx2.lineWidth=1;
+  cx2.beginPath(); cx2.moveTo(0,bandH+22); cx2.lineTo(W,bandH+22); cx2.stroke();
+
+  // ---- band 2: the same clock, moving, as Earth sees it
+  const yb2=H-14;
+  label('SHIP CLOCK · MOVING · AS EARTH SEES IT',13,bandH+42,'rgba(180,92,240,.8)');
+  const x0=(W-travel)/2;
+  const wrap=v=>travel>W?((v%W)+W)%W:v;
+  const xNow=wrap(x0+travel*pB);
+
+  // the diagonal the photon has actually walked
+  if(travel<=W){
+    cx2.strokeStyle='rgba(180,92,240,.3)'; cx2.lineWidth=1.5; cx2.setLineDash([4,4]);
+    cx2.beginPath(); cx2.moveTo(x0,yb2); cx2.lineTo(x0+travel/2,yb2-L); cx2.lineTo(x0+travel,yb2); cx2.stroke();
+    cx2.setLineDash([]);
+    cx2.strokeStyle='rgba(240,180,92,.9)'; cx2.lineWidth=2.5; cx2.beginPath(); cx2.moveTo(x0,yb2);
+    if(pB<0.5) cx2.lineTo(x0+travel*pB, yb2-L*tri(pB));
+    else { cx2.lineTo(x0+travel/2,yb2-L); cx2.lineTo(x0+travel*pB, yb2-L*tri(pB)); }
+    cx2.stroke();
+  }
+  mirrors(xNow,yb2,L,'#b45cf0');
+  photon(xNow, yb2-L*tri(pB), '#f0b45c');
+  cx2.font='700 12px ui-monospace,monospace'; cx2.fillStyle='#b45cf0';
+  cx2.fillText(tickB+' ticks', W-84, bandH+42);
+
+  requestAnimationFrame(draw);
+}
+
+/* ===== journey playback =============================================== */
+let playing=false, playT=0, paused=false, rafPlay=0;
+function stop(){ playing=false; playT=0; $('launchBtn').innerHTML='▶ &nbsp;LAUNCH THE JOURNEY'; setSteps(-1); render(); }
+function setSteps(k){
+  document.querySelectorAll('.st').forEach((e,i)=>e.classList.toggle('on', k<0 ? false : i<=k));
+  document.querySelectorAll('.bar').forEach((e,i)=>e.classList.toggle('on', k<0 ? false : i<k));
+}
+$('launchBtn').addEventListener('click',()=>{
+  if(playing){ stop(); return; }
+  playing=true; playT=0; tickA=0; tickB=0;
+  $('launchBtn').innerHTML='■ &nbsp;STOP';
+  let t0=performance.now();
+  (function run(now){
+    if(!playing) return;
+    playT=Math.min(1,(now-t0)/7000);
+    setSteps(playT<.08?0:playT<.44?1:playT<.56?2:playT<.94?3:4);
+    render(playT);
+    if(playT<1) rafPlay=requestAnimationFrame(run);
+    else { playing=false; $('launchBtn').innerHTML='↻ &nbsp;RUN IT AGAIN'; }
+  })(t0);
+});
+
+/* ===== render ========================================================= */
+function render(frac){
+  const f = frac===undefined ? 1 : frac;
+  const b = betaOf(g1), gam = 1+g1;
+  const earth = tau*gam, diffS = tau*g1;                 // never a subtraction
+  const uS = +$('tauU').value, uN = $('tauU').selectedOptions[0].text.toUpperCase();
+
+  // speed
+  $('spdV').innerHTML = pctStr(b);
+  $('spdKms').textContent = speedStr(b);
+  $('gV').innerHTML = pctStr(b);
+  $('gKms').textContent = speedStr(b);
+  const p = (Math.log10(g1)+18)/20.5;
+  gauge(Math.max(0,Math.min(1,p)));
+
+  // gamma
+  if(g1>=1e-6){
+    $('gamV').textContent = gam.toPrecision(g1>=1?6:9).replace(/(\.\d*?)0+$/,'$1').replace(/\.$/,'');
+    $('gamN').textContent = 'The higher this number, the slower your time flows.';
+  }else{
+    $('gamV').textContent = '1.000000000';
+    $('gamN').innerHTML = 'Too close to 1 to print. Exactly, γ = 1 + <b>'+sci(g1)+'</b>';
+  }
+  $('stretchV').textContent = g1>=1e-4 ? gam.toFixed(4)+'×' : '1 + '+sci(g1)+' ×';
+
+  // cards
+  const youN = tau/uS*f, twinN = earth/uS*f;
+  $('youV').textContent  = sig(youN);
+  $('youU').textContent  = uN+' ELAPSED';
+  $('twinU').textContent = uN+' ELAPSED';
+  let d=2;
+  while(d<9 && twinN.toFixed(d)===youN.toFixed(d)) d++;
+  $('twinV').textContent = twinN.toFixed(twinN.toFixed(2)===youN.toFixed(2)?2:Math.min(d,6));
+  const ps = span(diffS*f);
+  $('twinPlus').textContent = f>0 ? '+ '+ps.v+' '+ps.u : '';
+
+  // difference
+  $('diffV').innerHTML = ps.v+' <span>'+ps.u.toUpperCase()+'</span>';
+
+  // the sentence, in plain words
+  const tspan = span(tau);
+  $('say').innerHTML = 'Travel at <b>'+pctStr(b)+'% of light speed</b> for '+tspan.v+' '+tspan.u
+    +' and you come home <b>'+ps.v+' '+ps.u+'</b> younger than your twin.';
+
+  // the flip line: what makes slow speeds interesting
+  let flip;
+  if(diffS<1){
+    const need=span(1/g1);
+    flip='To fall behind by one whole second at this speed, you would have to keep flying for <b>'+need.v+' '+need.u+'</b>.';
+  }else if(diffS<YEAR){
+    const need=span(YEAR/g1);
+    flip='To fall behind by one whole year at this speed, you would have to keep flying for <b>'+need.v+' '+need.u+'</b>.';
+  }else{
+    flip='Your twin is ageing <b>'+gam.toFixed(2)+' times faster</b> than you are.';
+  }
+  $('flip').innerHTML = flip;
+
+  $('fact').innerHTML = 'At '+pctStr(b)+'% of light speed, time runs <b>'+(g1>=1e-4?gam.toFixed(2)+'×':sci(g1)+' slower than')+'</b>'
+    +(g1>=1e-4?' slower for you. One year for you is <b>'+gam.toFixed(2)+' years</b> on Earth.':' normal for you. The effect is real, just tiny.');
+
+  // exaggerate notice
+  const gd = exg ? Math.max(gam,1.28) : gam;
+  $('exgWarn').className = (exg && gd>gam*1.0001) ? 'warn show' : 'warn';
+  $('exgWarn').innerHTML = 'VIEW EXAGGERATED. The drawing is showing '+pctStr(betaOf(gd-1))
+    +'% c so you can see the diagonal. Your real speed is '+pctStr(b)+'% c, and every number stays true to that.';
+
+  // highlight matching presets
+  const near = P.findIndex(x=>Math.abs(Math.log10(x.g1)-Math.log10(g1))<1e-6);
+  document.querySelectorAll('[data-k]').forEach(el=>el.classList.toggle('on', +el.dataset.k===near));
+}
+
+/* ===== wiring ========================================================= */
+function syncSliders(){
+  $('spdSl').value = Math.log10(g1);
+  $('tauSl').value = Math.log10(Math.max(1,tau));
+  $('tauIn').value = +(tau/ +$('tauU').value).toPrecision(6);
+}
+$('spdSl').addEventListener('input',e=>{
+  g1=Math.max(G1MIN,Math.min(G1MAX,10**(+e.target.value))); stop();
+});
+$('tauSl').addEventListener('input',e=>{
+  tau=10**(+e.target.value);
+  $('tauIn').value=+(tau/ +$('tauU').value).toPrecision(6); stop();
+});
+$('tauIn').addEventListener('input',e=>{
+  const v=parseFloat(e.target.value);
+  if(isFinite(v)&&v>0){ tau=v*(+$('tauU').value); $('tauSl').value=Math.log10(Math.max(1,tau)); stop(); }
+});
+$('tauU').addEventListener('change',()=>{ $('tauIn').value=+(tau/ +$('tauU').value).toPrecision(6); render(); });
+$('exgBtn').addEventListener('click',()=>{
+  exg=!exg; $('exgBtn').classList.toggle('on',exg);
+  $('exgBtn').innerHTML = exg?'<span>👁</span> Showing exaggerated':'<span>👁</span> Exaggerate the view';
+  render();
+});
+$('resetBtn').addEventListener('click',()=>{
+  g1=g1Of(0.995); tau=10*YEAR; exg=false;
+  $('exgBtn').classList.remove('on'); $('exgBtn').innerHTML='<span>👁</span> Exaggerate the view';
+  $('tauU').value='31557600'; tickA=0; tickB=0; stop(); syncSliders(); render();
+});
+$('howBtn').addEventListener('click',()=>$('mask').classList.add('on'));
+$('closeBtn').addEventListener('click',()=>$('mask').classList.remove('on'));
+$('mask').addEventListener('click',e=>{ if(e.target===$('mask')) $('mask').classList.remove('on'); });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') $('mask').classList.remove('on'); });
+
+fit(); syncSliders(); setSteps(-1); render(); requestAnimationFrame(draw);
+</script>
+</body>
+</html>
